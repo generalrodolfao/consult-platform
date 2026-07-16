@@ -11,6 +11,7 @@ import { personRoutes } from './modules/people/person.routes.js'
 import { allocationRoutes } from './modules/allocations/allocation.routes.js'
 import { clientRoutes } from './modules/clients/client.routes.js'
 import { marginRoutes } from './modules/margin/margin.routes.js'
+import { dashboardRoutes } from './modules/dashboard/dashboard.routes.js'
 import { AppError } from './shared/errors.js'
 import { sendError } from './shared/error-handler.js'
 
@@ -51,6 +52,7 @@ export async function buildApp() {
   await app.register(allocationRoutes)
   await app.register(clientRoutes)
   await app.register(marginRoutes)
+  await app.register(dashboardRoutes)
 
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof AppError) {

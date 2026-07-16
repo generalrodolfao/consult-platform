@@ -22,7 +22,10 @@ export function TimesheetPage() {
 
   const [weekStart, setWeekStart] = useState(getMondayISO(new Date()))
   const [grid, setGrid] = useState<Record<string, Record<number, string>>>({})
+  const { data: people } = useQuery({ queryKey: ['people'], queryFn: api.getPeople })
+
   const [newEntry, setNewEntry] = useState({
+    pessoaId: '',
     projetoId: '',
     tarefaId: '',
     descricao: '',
@@ -66,7 +69,7 @@ export function TimesheetPage() {
         if (!h || isNaN(h)) continue
         const offset = dayOffsets[Number(dayIndex)] ?? 1
         const parsed = createTimeEntrySchema.safeParse({
-          pessoaId: crypto.randomUUID(),
+          pessoaId: newEntry.pessoaId,
           projetoId: projectId,
           tarefaId: tarefaId || undefined,
           data: new Date(dateForDay(offset)),
@@ -121,14 +124,24 @@ export function TimesheetPage() {
 
           <div className="grid grid-cols-8 border-b border-black/10">
             <div className="border-r border-black/10 p-2">
-              <select
-                className="w-full rounded border border-black/15 px-2 py-1 text-xs"
-                value={newEntry.projetoId}
-                onChange={(e) => setNewEntry({ ...newEntry, projetoId: e.target.value })}
-              >
-                <option value="">Selecione projeto</option>
-                {projects?.map((p) => (<option key={p.id} value={p.id}>{p.nome}</option>))}
-              </select>
+              <div className="flex gap-1">
+                <select
+                  className="rounded border border-black/15 px-2 py-1 text-xs"
+                  value={newEntry.pessoaId}
+                  onChange={(e) => setNewEntry({ ...newEntry, pessoaId: e.target.value })}
+                >
+                  <option value="">Pessoa</option>
+                  {people?.map((p) => (<option key={p.id} value={p.id}>{p.nome}</option>))}
+                </select>
+                <select
+                  className="rounded border border-black/15 px-2 py-1 text-xs"
+                  value={newEntry.projetoId}
+                  onChange={(e) => setNewEntry({ ...newEntry, projetoId: e.target.value })}
+                >
+                  <option value="">Projeto</option>
+                  {projects?.map((p) => (<option key={p.id} value={p.id}>{p.nome}</option>))}
+                </select>
+              </div>
             </div>
             {days.map((_, i) => (
               <div key={i} className="border-r border-black/10 p-2 text-center">
@@ -139,7 +152,7 @@ export function TimesheetPage() {
                   className="h-8 text-center text-xs"
                   value={grid[rowKey]?.[i] ?? ''}
                   onChange={(e) => setHour(rowKey, i, e.target.value)}
-                  disabled={!newEntry.projetoId}
+                  disabled={!newEntry.projetoId || !newEntry.pessoaId}
                 />
               </div>
             ))}
