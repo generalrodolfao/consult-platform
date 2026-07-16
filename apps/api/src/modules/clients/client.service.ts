@@ -3,7 +3,7 @@ import { clientRepository } from './client.repository.js'
 import { prisma } from '../../lib/prisma.js'
 import { AppError } from '../../shared/errors.js'
 
-const DEFAULT_TENANT = 'default'
+import { DEFAULT_TENANT } from '../../shared/tenant.js'
 
 export const clientService = {
   async create(input: unknown) {

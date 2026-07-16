@@ -2,7 +2,7 @@ import { createPersonSchema } from '@consult/shared-schemas'
 import { personRepository } from './person.repository.js'
 import { AppError } from '../../shared/errors.js'
 
-const DEFAULT_TENANT = 'default'
+import { DEFAULT_TENANT } from '../../shared/tenant.js'
 
 export const personService = {
   async create(input: unknown) {

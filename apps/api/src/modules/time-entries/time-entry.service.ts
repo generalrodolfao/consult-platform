@@ -4,7 +4,7 @@ import { projectRepository } from '../projects/project.repository.js'
 import { personRepository } from '../people/person.repository.js'
 import { AppError } from '../../shared/errors.js'
 
-const DEFAULT_TENANT = 'default'
+import { DEFAULT_TENANT } from '../../shared/tenant.js'
 
 export const timeEntryService = {
   async create(input: unknown) {

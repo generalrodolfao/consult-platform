@@ -3,7 +3,7 @@ import { taskRepository } from './task.repository.js'
 import { projectRepository } from '../projects/project.repository.js'
 import { AppError } from '../../shared/errors.js'
 
-const DEFAULT_TENANT = 'default'
+import { DEFAULT_TENANT } from '../../shared/tenant.js'
 
 export const taskService = {
   async create(projectId: string, input: unknown) {

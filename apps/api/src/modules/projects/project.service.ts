@@ -2,7 +2,7 @@ import { createProjectSchema, updateProjectSchema } from '@consult/shared-schema
 import { projectRepository } from './project.repository.js'
 import { AppError } from '../../shared/errors.js'
 
-const DEFAULT_TENANT = 'default'
+import { DEFAULT_TENANT } from '../../shared/tenant.js'
 
 export const projectService = {
   async create(input: unknown) {

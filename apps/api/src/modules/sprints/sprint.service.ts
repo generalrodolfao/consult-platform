@@ -3,7 +3,7 @@ import { sprintRepository } from './sprint.repository.js'
 import { projectRepository } from '../projects/project.repository.js'
 import { AppError } from '../../shared/errors.js'
 
-const DEFAULT_TENANT = 'default'
+import { DEFAULT_TENANT } from '../../shared/tenant.js'
 
 export const sprintService = {
   async create(projectId: string, input: unknown) {
