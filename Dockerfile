@@ -18,10 +18,13 @@ COPY apps/api ./apps/api
 # Install dependencies
 RUN pnpm install --no-frozen-lockfile
 
+# Build shared-schemas first (API depends on it)
+RUN pnpm --filter @consult/shared-schemas build
+
 # Generate Prisma client
 RUN pnpm --filter @consult/api db:generate
 
-# Build
+# Build API
 RUN pnpm --filter @consult/api build
 
 # Expose port
