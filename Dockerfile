@@ -5,18 +5,18 @@ FROM node:22-slim AS base
 RUN npm install -g pnpm@11.1.2
 WORKDIR /app
 
-# Copy workspace config
-COPY package.json pnpm-workspace.yaml turbo.json ./
-COPY tooling ./tooling
+# Copy workspace config + lockfile
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml turbo.json ./
 
-# Copy shared schemas (dependency of api)
+# Copy tooling and packages
+COPY tooling ./tooling
 COPY packages/shared-schemas ./packages/shared-schemas
 
 # Copy api
 COPY apps/api ./apps/api
 
 # Install dependencies
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --no-frozen-lockfile
 
 # Generate Prisma client
 RUN pnpm --filter @consult/api db:generate
