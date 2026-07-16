@@ -1,0 +1,318 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ContractType {
+  time_materials
+  fixed_price
+  retainer
+}
+
+enum ContractStatus {
+  rascunho
+  ativo
+  encerrado
+  cancelado
+}
+
+enum ProjectStatus {
+  planejado
+  ativo
+  pausado
+  concluido
+  cancelado
+}
+
+enum SprintStatus {
+  planejada
+  ativa
+  concluida
+  cancelada
+}
+
+enum TaskType {
+  epic
+  story
+  task
+  bug
+  subtask
+}
+
+enum TaskStatus {
+  backlog
+  a_fazer
+  em_andamento
+  em_revisao
+  concluido
+  cancelado
+}
+
+enum Priority {
+  baixa
+  media
+  alta
+  critica
+}
+
+enum Senioridade {
+  junior
+  pleno
+  senior
+  lead
+  principal
+}
+
+enum AllocationType {
+  hard
+  soft
+}
+
+enum TimeEntryType {
+  faturavel
+  nao_faturavel
+}
+
+enum TimeEntryStatus {
+  pendente
+  aprovado
+  rejeitado
+}
+
+enum MarginStatus {
+  verde
+  amarelo
+  vermelho
+}
+
+model Tenant {
+  id        String   @id @default(uuid()) @db.Uuid
+  nome      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  clients      Client[]
+  contracts    Contract[]
+  projects     Project[]
+  sprints      Sprint[]
+  tasks        Task[]
+  people       Person[]
+  allocations  Allocation[]
+  timeEntries  TimeEntry[]
+  marginSnapshots MarginSnapshot[]
+}
+
+model Client {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  nome      String
+  contato   String?
+  segmento  String?
+  email     String?
+  telefone  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  contracts Contract[]
+  projects  Project[]
+
+  @@index([tenantId])
+}
+
+model Contract {
+  id              String         @id @default(uuid()) @db.Uuid
+  tenantId        String         @db.Uuid
+  clientId        String         @db.Uuid
+  tipo            ContractType
+  valorTotal      Decimal?       @db.Decimal(14, 2)
+  taxaHoraria     Decimal?       @db.Decimal(10, 2)
+  horasContratadas Decimal?      @db.Decimal(10, 2)
+  dataInicio      DateTime       @db.Date
+  dataFim         DateTime?      @db.Date
+  status          ContractStatus @default(rascunho)
+  projectId       String?       @unique @db.Uuid
+  createdAt       DateTime       @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  client  Client  @relation(fields: [clientId], references: [id])
+  project Project? @relation(fields: [projectId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, clientId])
+  @@index([projectId])
+}
+
+model Project {
+  id              String        @id @default(uuid()) @db.Uuid
+  tenantId        String        @db.Uuid
+  clientId        String?       @db.Uuid
+  nome            String
+  tipo            ContractType
+  status          ProjectStatus @default(planejado)
+  budgetHoras     Decimal?      @db.Decimal(10, 2)
+  budgetCusto     Decimal?      @db.Decimal(14, 2)
+  receitaPrevista Decimal?      @db.Decimal(14, 2)
+  margemTarget    Decimal       @default(35) @db.Decimal(5, 2)
+  dataInicio      DateTime      @db.Date
+  dataFim         DateTime?     @db.Date
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  tenant          Tenant          @relation(fields: [tenantId], references: [id])
+  client          Client?         @relation(fields: [clientId], references: [id])
+  contract        Contract?
+  tasks           Task[]
+  sprints         Sprint[]
+  allocations     Allocation[]
+  timeEntries     TimeEntry[]
+  marginSnapshots MarginSnapshot[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, clientId])
+}
+
+model Sprint {
+  id                    String       @id @default(uuid()) @db.Uuid
+  tenantId              String       @db.Uuid
+  projectId             String       @db.Uuid
+  nome                  String
+  objetivo              String?
+  dataInicio            DateTime     @db.Date
+  dataFim               DateTime     @db.Date
+  status                SprintStatus @default(planejada)
+  totalStoryPoints      Decimal      @default(0) @db.Decimal(10, 2)
+  concluidoStoryPoints  Decimal      @default(0) @db.Decimal(10, 2)
+  horasPlanejadas       Decimal?      @db.Decimal(10, 2)
+  createdAt             DateTime     @default(now())
+
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+  project  Project @relation(fields: [projectId], references: [id])
+  tasks    Task[]
+
+  @@index([tenantId])
+  @@index([tenantId, projectId])
+}
+
+model Task {
+  id              String      @id @default(uuid()) @db.Uuid
+  tenantId        String      @db.Uuid
+  projectId       String      @db.Uuid
+  sprintId        String?     @db.Uuid
+  tipo            TaskType
+  parentId        String?     @db.Uuid
+  titulo          String
+  descricao       String?
+  responsavelId   String?     @db.Uuid
+  status          TaskStatus  @default(backlog)
+  prioridade      Priority    @default(media)
+  storyPoints     Decimal?    @db.Decimal(10, 2)
+  horasEstimadas  Decimal?    @db.Decimal(10, 2)
+  labels          String[]
+  dataVencimento  DateTime?   @db.Date
+  ordem           Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+  project     Project     @relation(fields: [projectId], references: [id])
+  sprint      Sprint?     @relation(fields: [sprintId], references: [id])
+  parent      Task?       @relation("TaskHierarchy", fields: [parentId], references: [id])
+  children    Task[]      @relation("TaskHierarchy")
+  timeEntries TimeEntry[]
+
+  @@index([tenantId])
+  @@index([tenantId, projectId, status])
+  @@index([tenantId, sprintId])
+}
+
+model Person {
+  id                     String      @id @default(uuid()) @db.Uuid
+  tenantId               String      @db.Uuid
+  nome                   String
+  email                  String
+  senioridade            Senioridade
+  custoHora              Decimal     @db.Decimal(10, 2)
+  skills                 Json
+  horasDisponiveisSemana Decimal     @default(40) @db.Decimal(10, 2)
+  ferias                 Json
+  ativo                  Boolean     @default(true)
+  createdAt              DateTime    @default(now())
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  allocations Allocation[]
+  timeEntries TimeEntry[]
+
+  @@index([tenantId])
+  @@index([tenantId, ativo])
+}
+
+model Allocation {
+  id                String         @id @default(uuid()) @db.Uuid
+  tenantId          String         @db.Uuid
+  pessoaId          String         @db.Uuid
+  projectId         String         @db.Uuid
+  dataInicio        DateTime       @db.Date
+  dataFim           DateTime       @db.Date
+  percentualAlocacao Decimal      @db.Decimal(5, 2)
+  tipo              AllocationType @default(hard)
+  createdAt         DateTime       @default(now())
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  person   Person   @relation(fields: [pessoaId], references: [id])
+  project  Project  @relation(fields: [projectId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, pessoaId])
+  @@index([tenantId, projectId])
+}
+
+model TimeEntry {
+  id           String          @id @default(uuid()) @db.Uuid
+  tenantId     String          @db.Uuid
+  pessoaId     String          @db.Uuid
+  projetoId    String          @db.Uuid
+  tarefaId     String?         @db.Uuid
+  data         DateTime        @db.Date
+  horas        Decimal         @db.Decimal(10, 2)
+  tipo         TimeEntryType
+  descricao    String?
+  status       TimeEntryStatus @default(pendente)
+  aprovadoPor  String?
+  dataAprovacao DateTime?      @db.Date
+  createdAt    DateTime        @default(now())
+
+  tenant   Tenant  @relation(fields: [tenantId], references: [id])
+  person   Person  @relation(fields: [pessoaId], references: [id])
+  project  Project @relation(fields: [projetoId], references: [id])
+  task     Task?   @relation(fields: [tarefaId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, pessoaId, data])
+  @@index([tenantId, projetoId])
+}
+
+model MarginSnapshot {
+  id                       String      @id @default(uuid()) @db.Uuid
+  tenantId                 String      @db.Uuid
+  projetoId                String      @db.Uuid
+  data                     DateTime    @db.Date
+  receitaReconhecida       Decimal     @db.Decimal(14, 2)
+  custoReal                Decimal     @db.Decimal(14, 2)
+  margemPercentual         Decimal     @db.Decimal(5, 2)
+  status                   MarginStatus
+  totalHorasFaturaveis     Decimal     @db.Decimal(10, 2)
+  totalHorasNaoFaturaveis  Decimal     @db.Decimal(10, 2)
+  createdAt                DateTime    @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  project Project @relation(fields: [projetoId], references: [id])
+
+  @@index([tenantId])
+  @@index([tenantId, projetoId, data])
+}
